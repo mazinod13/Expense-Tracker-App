@@ -1,73 +1,111 @@
-# Expense Tracker (Native Android · Kotlin · Jetpack Compose)
+# Monetra — Expense Tracker (Flutter · Dart)
 
-A starter Android expense tracker. Add expenses (title, amount, category),
-see a running total, and delete entries. Data is saved locally with Room, so
-it survives closing the app.
+A premium, dark-themed personal finance tracker. Record income & expenses with
+category, asset (Cash / Bank / eSewa / Khalti…) and notes; see Income, Outcome
+and Total Balance; and view a category donut chart. Amounts use **Nepali
+(South Asian) currency formatting** (`Rs. 3,89,089.00`) and dates display in
+**Bikram Sambat** (e.g. `2082 Poush 09`). Runs on Android, iOS, web and desktop
+from one codebase — great in **VS Code**. Data is saved locally with
+`shared_preferences`, so it works on web too.
 
 ## What's inside
 
 ```
-app/src/main/java/com/example/expensetracker/
-├─ MainActivity.kt          UI (Jetpack Compose): form + total + list
-├─ ExpenseViewModel.kt      Holds state, talks to the database
-└─ data/
-   ├─ Expense.kt            The data model (a database row)
-   ├─ ExpenseDao.kt         Read/write queries
-   ├─ ExpenseDatabase.kt    Room database setup
-   └─ ExpenseCalculator.kt  Pure math (total, by-category) — unit tested
+lib/
+├─ main.dart                       App entry point (theme + Nepali locale)
+├─ theme.dart                      Monetra dark palette & theme
+├─ finance_calculator.dart         Pure math (income/outcome/balance) — unit tested
+├─ models/transaction.dart         Transaction model (income/outcome/transfer)
+├─ data/transaction_store.dart     Local storage (shared_preferences, JSON)
+├─ utils/currency.dart             Nepali currency formatting — unit tested
+├─ utils/nepali_date.dart          Bikram Sambat date labels (nepali_utils)
+├─ screens/
+│  ├─ home_shell.dart              Bottom nav + shared state + add button
+│  ├─ dashboard_screen.dart        Summary cards + Daily/Weekly/Monthly feed
+│  ├─ stats_screen.dart            Donut chart of spending by category
+│  └─ add_transaction_screen.dart  Add form (type, amount, category, asset…)
+└─ widgets/                        Reusable cards, tiles, donut painter
 
-app/src/test/…              Fast JVM unit tests (no emulator)
-app/src/androidTest/…       Instrumented tests (need emulator/device)
+test/
+├─ finance_calculator_test.dart    Aggregation unit tests
+├─ currency_test.dart              Nepali number-formatting tests
+└─ widget_test.dart                Widget test for a transaction row
 ```
 
-## 1. Install the tools (one time)
+## Deferred ideas (from the Monetra concept)
+- Biometric / Face ID login screen
+- Custom in-app calculator keypad for the amount field
+- Bikram Sambat *fiscal-month* boundaries for the period tabs (currently the
+  tabs filter on the Gregorian day/week/month; dates still display in B.S.)
 
-1. Download **Android Studio**: https://developer.android.com/studio
-2. Run the installer and accept the defaults. It bundles everything you
-   need — the JDK, Android SDK, an emulator, and Gradle. You do **not** need
-   to install Java or Gradle separately.
+> Note: the `android/`, `ios/`, and `web/` platform folders are **not** in this
+> repo yet — you generate them with one command below. See `RUN-IN-VSCODE.md`
+> for the full step-by-step setup.
 
-## 2. Open the project
+## Data storage
 
-1. Launch Android Studio → **Open** → select this folder (`d:\Expense Tracker`).
-2. Wait for "Gradle sync" to finish (first time downloads dependencies — needs
-   internet; may take several minutes). If it asks to generate the Gradle
-   wrapper, allow it.
+All transactions are stored **on the device** using `shared_preferences`
+(Android: SharedPreferences, iOS: `NSUserDefaults`). Data persists across app
+restarts and updates and is private to the app; it is removed only when the app
+is uninstalled. Nothing is sent to any server.
 
-## 3. Run the app
+## Quick start (run it)
 
-Pick one target:
+```bash
+flutter pub get
+flutter run              # pick a connected device / emulator
+flutter run -d chrome    # or run in the browser
+```
 
-**Option A — Emulator (virtual phone on your PC)**
-1. Toolbar → **Device Manager** → **Create Device** → pick e.g. *Pixel 7* →
-   choose a system image (download if prompted) → **Finish**.
-2. Press the green **Run ▶** button. The emulator boots and the app installs.
+## Testing
 
-**Option B — Your real Android phone**
-1. On the phone: Settings → About phone → tap *Build number* 7 times to unlock
-   **Developer options**.
-2. In Developer options, enable **USB debugging**.
-3. Plug the phone into the PC via USB, accept the "Allow debugging?" prompt.
-4. Select your phone in the device dropdown → press **Run ▶**.
+```bash
+flutter test             # unit + widget tests, no device needed
+```
 
-## 4. Test it
+Full install + device setup: **see [RUN-IN-VSCODE.md](RUN-IN-VSCODE.md)**.
 
-**Manual testing:** run the app, add a few expenses, watch the total update,
-delete one, then close and reopen the app to confirm data persisted.
+## Download the app (Android)
 
-**Automated tests:**
+Prebuilt APKs are published on the **[Releases](../../releases)** page. On your
+Android phone, download `app-release.apk` (or `app-arm64-v8a-release.apk` for a
+smaller file), allow "install from unknown sources", and open it to install.
 
-| Type | What it checks | How to run in Android Studio | Terminal |
-|------|----------------|------------------------------|----------|
-| Unit test (fast) | Total / category math | Right-click `ExpenseCalculatorTest` → **Run** | `gradlew test` |
-| Instrumented test | Real database insert/delete | Start an emulator, right-click `ExpenseDaoTest` → **Run** | `gradlew connectedAndroidTest` |
+## Build it yourself
 
-> On Windows, use `gradlew` (or `.\gradlew`) in the terminal, not `./gradlew`.
-> The instrumented test needs a running emulator or a connected device.
+**Android** (works on Windows/Mac/Linux):
+```bash
+flutter build apk --release           # -> build/app/outputs/flutter-apk/app-release.apk
+flutter build appbundle --release     # .aab for the Google Play Store
+```
 
-## Next steps / ideas
-- Edit an existing expense (add an `@Update` query to the DAO).
-- Show a per-category breakdown using `ExpenseCalculator.byCategory`.
-- Add a date picker instead of using the current time.
-- Add a UI test in `androidTest` using the Compose test rule and the `testTag`s
-  already placed on the inputs (`titleInput`, `amountInput`, `addButton`, …).
+**iOS** (requires a **Mac** with Xcode + an Apple Developer account for signing;
+cannot be built on Windows):
+```bash
+flutter build ios --release           # then archive/sign in Xcode
+```
+Set the iOS Bundle Identifier and signing team in Xcode (`ios/Runner.xcworkspace`).
+
+## Publish a release (automated APK build)
+
+This repo has a GitHub Actions workflow that builds signed-with-debug APKs and
+attaches them to a Release whenever you push a version tag:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Watch it under the repo's **Actions** tab; when it finishes, the APKs appear on
+the Releases page for anyone to download. (`.github/workflows/ci.yml` also runs
+`flutter analyze` + `flutter test` on every push/PR.)
+
+> Note: release APKs are currently signed with the **debug** key so they install
+> for testing/sideloading. For the Google Play Store you must create your own
+> keystore and wire it into `android/app/build.gradle.kts` — ask and I'll add it.
+
+## Ideas for next steps
+- Edit an existing transaction (tap-to-edit).
+- Biometric / PIN lock on launch.
+- Custom in-app calculator keypad for the amount field.
+- Cloud sync/backup (e.g. Firebase) on top of local storage.
